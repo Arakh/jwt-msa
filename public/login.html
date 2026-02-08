@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login Pengaturan</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --accent: #2f6fb2;
+      --accent-rgb: 47,111,178;
+      --accent-900-rgb: 18,59,100;
+
+      /* ✅ SAMA seperti display utama */
+      --bg: linear-gradient(180deg, #3f7fc1, #2f6fb2);
+      --pattern: none;
+
+      --shadow: 0 18px 70px rgba(0,0,0,.20);
+      --shadow-soft: 0 10px 30px rgba(0,0,0,.14);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:#0f2236;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      overflow:hidden;
+      background: var(--bg);
+    }
+
+    /* ✅ LAYER BG sama seperti display */
+    .bg{
+      position:fixed; inset:0; z-index:-3;
+      background: var(--bg);
+      background-size: cover;
+      background-position:center;
+      transition: background .35s ease, filter .35s ease;
+    }
+    .bg::after{
+      content:""; position:absolute; inset:0; z-index:-2;
+      background: var(--pattern, none);
+      opacity:.18;
+    }
+    .bg::before{
+      content:""; position:absolute; inset:0; z-index:-1;
+      background: radial-gradient(1200px 600px at 50% 20%, rgba(255,255,255,.16), transparent 60%),
+                  linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.22));
+    }
+
+    .card{
+      width: min(560px, 100%);
+      border-radius: 18px;
+      background: rgba(255,255,255,.96);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,.28);
+      overflow:hidden;
+      position:relative;
+      z-index: 1;
+    }
+
+    .head{
+      padding: 18px 18px 12px;
+      border-bottom: 1px solid rgba(20,40,60,.08);
+    }
+    .title{
+      margin:0;
+      font-family: Oswald, Inter, sans-serif;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight:600;
+      font-size: 22px;
+    }
+
+    .content{ padding: 16px 18px 18px; }
+    .field{ display:flex; flex-direction:column; gap:6px; margin-bottom: 12px; }
+    label{ font-weight:900; font-size:13px; opacity:.9; }
+
+    input{
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(20,40,60,.16);
+      padding: 0 12px;
+      font-size: 14px;
+      outline: none;
+      background: rgba(255,255,255,.98);
+    }
+    input:focus{
+      border-color: rgba(var(--accent-rgb), .65);
+      box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .12);
+    }
+
+    .btnRow{ display:flex; gap:10px; align-items:center; margin-top: 10px; flex-wrap:wrap; }
+    .btn{
+      border:0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor:pointer;
+      font-weight:900;
+      letter-spacing:.2px;
+      box-shadow: var(--shadow-soft);
+    }
+    .btn.primary{
+      background: rgba(var(--accent-rgb), .92);
+      color: #fff;
+    }
+    .btn.ghost{
+      background: rgba(15,34,54,.06);
+      color: rgba(15,34,54,.88);
+      border: 1px solid rgba(20,40,60,.10);
+      text-decoration:none;
+      display:inline-flex;
+      align-items:center;
+    }
+
+    .msg{
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      display:none;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(220,0,0,.18);
+      background: rgba(220,0,0,.06);
+      color: rgba(120,0,0,.92);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="bg" id="bg"></div>
+
+  <main class="card">
+    <header class="head">
+      <h1 class="title">Login Pengaturan</h1>
+    </header>
+
+<section class="content">
+  <form id="form">
+    <div class="field">
+      <label for="u">Nama Pengguna</label>
+      <input id="u" name="username" autocomplete="username" required placeholder="contoh: admin" />
+    </div>
+
+    <div class="field">
+      <label for="p">Kata Sandi</label>
+      <input id="p" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" />
+    </div>
+
+
+        <div class="btnRow">
+          <button class="btn primary" type="submit">Masuk</button>
+          <a class="btn ghost" href="/display.html">Buka Display (TV)</a>
+        </div>
+
+        <div class="msg" id="msg"></div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    // ✅ Pattern SVG: sama seperti display utama (hexagon)
+    const patternSvg = encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+        <defs>
+          <pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M20 2 L38 12 L38 28 L20 38 L2 28 L2 12 Z"
+                  fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+          </pattern>
+        </defs>
+        <rect width="160" height="160" fill="url(#p)"/>
+      </svg>
+    `);
+    document.documentElement.style.setProperty("--pattern", `url("data:image/svg+xml,${patternSvg}")`);
+
+    const form = document.querySelector("#form");
+    const msg  = document.querySelector("#msg");
+
+    function showError(t){
+      msg.textContent = t;
+      msg.style.display = "block";
+    }
+
+    form.addEventListener("submit", async (ev)=>{
+      ev.preventDefault();
+      msg.style.display = "none";
+
+      const username = document.querySelector("#u").value.trim();
+      const password = document.querySelector("#p").value;
+
+      try{
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type":"application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        if (!res.ok){
+          showError("Username / password salah.");
+          return;
+        }
+
+        window.location.href = "/settings.html";
+      }catch(e){
+        showError("Gagal terhubung ke server.");
+      }
+    });
+  </script>
+</body>
+</html>

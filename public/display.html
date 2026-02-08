@@ -1,0 +1,2564 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Layar Jadwal Sholat (Display)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700;900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --accent: #2f6fb2;
+    --accent-rgb: 47,111,178;
+    --accent-700: #235c96;
+    --accent-700-rgb: 35,92,150;
+    --accent-900: #123b64;
+    --accent-900-rgb: 18,59,100;
+
+    --bg: linear-gradient(180deg, #3f7fc1, #2f6fb2);
+    --pattern: none;
+
+    --glass: rgba(255,255,255,.10);
+    --panel: rgba(255,255,255,.96);
+    --textOnBg: rgba(255,255,255,.96);
+
+    --shadow-soft: 0 10px 30px rgba(0,0,0,.18);
+
+    --top-h: 70vh;
+    --bottom-h: 30vh;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+
+  body{
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    color: var(--textOnBg);
+    overflow:hidden;
+    background: var(--bg);
+  }
+
+  .bg{
+    position:fixed; inset:0; z-index:-3;
+    background: var(--bg);
+    background-size: cover;
+    background-position:center;
+    transition: background .35s ease, filter .35s ease;
+  }
+  .bg::after{
+    content:""; position:absolute; inset:0; z-index:-2;
+    background: var(--pattern, none);
+    opacity:.18;
+  }
+  .bg::before{
+    content:""; position:absolute; inset:0; z-index:-1;
+    background:
+      radial-gradient(1200px 600px at 50% 20%, rgba(255,255,255,.16), transparent 60%),
+      linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.22));
+  }
+
+  #bgVideo{
+    position:fixed; inset:0; z-index:-4;
+    width:100%; height:100%;
+    object-fit:cover;
+    display:none;
+  }
+
+  .wrap{ height:100%; display:flex; flex-direction:column; }
+
+  .top{
+    height:var(--top-h);
+    padding: 26px 48px 0;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+  }
+
+  .topBar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:22px;
+
+    width: 100%;
+    padding: 16px 20px;
+    border-radius: 20px;
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-soft);
+    border: 1px solid rgba(255,255,255,.14);
+    min-width:0;
+  }
+
+  .brand{
+    flex: 1;
+    min-width: 0;
+    display:flex;
+    align-items:center;
+  }
+
+  .brandText{
+    min-width: 0;
+    display:flex;
+    flex-direction:column;
+    gap: 6px;
+    line-height:1.05;
+  }
+
+  .brandText .t1{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight:700;
+    font-size: clamp(28px, 2.4vw, 44px);
+    letter-spacing: 1.0px;
+    text-transform: uppercase;
+    opacity: .98;
+
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .brandText .t2{
+    font-weight:900;
+    font-size: clamp(18px, 1.55vw, 28px);
+    letter-spacing:.2px;
+    opacity:.92;
+
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 80ch;
+  }
+
+  .brandText .t1.marquee,
+  .brandText .t2.marquee{
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .marqueeTrack{
+    display: inline-flex;
+    align-items: baseline;
+    gap: 64px;
+    will-change: transform;
+    animation: marquee var(--marqueeDur, 14s) linear infinite;
+  }
+  .marqueeTrack > span{ white-space: nowrap; }
+  @keyframes marquee{
+    from{ transform: translateX(0); }
+    to  { transform: translateX(-50%); }
+  }
+
+  .topRight{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    flex: 0 0 auto;
+    min-width:0;
+  }
+  .nowTime{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight:700;
+    font-size: clamp(48px, 4.6vw, 88px);
+    letter-spacing: 1.2px;
+    line-height:1;
+    white-space: nowrap;
+  }
+
+  .dateStack{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap: 8px;
+    line-height:1.05;
+    max-width: 40ch;
+    white-space: nowrap;
+  }
+  .nowDate{
+    font-weight:900;
+    font-size: clamp(16px, 1.35vw, 26px);
+    letter-spacing:.8px;
+    text-transform: uppercase;
+    opacity:.96;
+  }
+  .hijriDate{
+    font-weight:900;
+    font-size: clamp(15px, 1.25vw, 24px);
+    letter-spacing:.8px;
+    text-transform: uppercase;
+    opacity:.92;
+  }
+
+  .center{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap: 18px;
+    padding-bottom: 28px;
+    min-width:0;
+  }
+
+  .headline{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight:600;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    font-size: clamp(28px, 3.0vw, 56px);
+    opacity:.92;
+  }
+
+  .countdown{
+    display:flex;
+    align-items:flex-end;
+    gap: clamp(14px, 2vw, 28px);
+    padding-top: 8px;
+  }
+  .cd{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 10px;
+    min-width: 3.2ch;
+  }
+  .cdNum{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight:800;
+    font-size: clamp(84px, 11vw, 190px);
+    line-height:.9;
+    letter-spacing: 2px;
+    text-shadow: 0 20px 60px rgba(0,0,0,.28);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  .cdLabel{
+    font-weight:900;
+    font-size: clamp(12px, 1.1vw, 18px);
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.92);
+    color: rgba(var(--accent-900-rgb), .92);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .colon{
+    height: clamp(84px, 11vw, 190px);
+    width: clamp(16px, 1.8vw, 28px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap: clamp(14px, 2vw, 30px);
+    opacity:.9;
+    filter: drop-shadow(0 18px 50px rgba(0,0,0,.22));
+  }
+  .colon span{
+    width: clamp(10px, 1.1vw, 18px);
+    height: clamp(10px, 1.1vw, 18px);
+    border-radius: 999px;
+    background: rgba(255,255,255,.92);
+  }
+
+  .bottom{
+    height:var(--bottom-h);
+    background: var(--panel);
+    color: rgba(var(--accent-900-rgb), .92);
+    position:relative;
+    display:flex;
+    align-items:stretch;
+    padding: 16px 22px 18px;
+    border-top: 1px solid rgba(255,255,255,.65);
+  }
+
+  .schedule{
+    flex:1;
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 14px;
+    align-items:stretch;
+  }
+
+  .card{
+    border-radius: 18px;
+    background: rgba(255,255,255,.92);
+    border: 1px solid rgba(var(--accent-900-rgb), .10);
+    box-shadow: 0 14px 50px rgba(0,0,0,.08);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    padding: 14px 12px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height: 7px;
+    background: rgba(var(--accent-rgb), .22);
+  }
+
+  .pName{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight:800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-size: clamp(22px, 2.1vw, 40px);
+    opacity:.80;
+    margin-bottom: 10px;
+  }
+
+  .pTime{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight:800;
+    letter-spacing: 1px;
+    font-size: clamp(40px, 4.2vw, 88px);
+    line-height:1;
+    margin-bottom: 12px;
+    color: rgba(var(--accent-900-rgb), .92);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .pIqWrap{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(var(--accent-rgb), .08);
+    border: 1px solid rgba(var(--accent-rgb), .14);
+    width: 100%;
+    justify-content:center;
+  }
+  .pIqLabel{
+    font-weight:900;
+    letter-spacing:1.1px;
+    text-transform: uppercase;
+    font-size: clamp(10px, 1vw, 13px);
+    opacity:.72;
+  }
+  .pIq{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight:800;
+    font-size: clamp(18px, 1.9vw, 34px);
+    letter-spacing:.6px;
+    color: rgba(var(--accent-900-rgb), .92);
+    min-width: 4ch;
+    text-align:center;
+  }
+
+  .card.active{
+    border: 6px solid rgba(var(--accent-rgb), .95);
+    box-shadow: 0 22px 80px rgba(0,0,0,.16);
+    background: rgba(255,255,255,.98);
+    transform: translateY(-2px);
+  }
+  .card.active::before{
+    background: rgba(var(--accent-rgb), .95);
+    height: 10px;
+    box-shadow: 0 8px 18px rgba(var(--accent-rgb), .25);
+  }
+  .card.active .pName{
+    opacity: 1;
+    color: rgba(var(--accent-900-rgb), .95);
+  }
+
+  /* =========================
+     CENTER CONTENT MODES
+  ========================== */
+  .centerContent{
+    width: 100%;
+    max-width: 1400px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap: 18px;
+    min-width:0;
+  }
+
+  /* slide container */
+  .slideBox{
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .slideBox.is-out{
+    opacity: 0;
+    transform: translateY(18px) scale(.985);
+    filter: blur(8px);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .slideBox{ transition: none !important; }
+    .slideBox.is-out{ transform: none !important; filter: none !important; opacity: 1 !important; }
+  }
+
+  /* full scene */
+  .sceneWrap{
+    width: 100%;
+    min-height: 420px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding: 36px 28px;
+    gap: 18px;
+  }
+  @media (max-width: 900px){
+    .sceneWrap{ min-height: 320px; }
+  }
+
+  .sceneKicker{
+    font-size: clamp(26px, 2.2vw, 46px);
+    letter-spacing: .12em;
+    font-weight: 900;
+    opacity: .95;
+    text-transform: uppercase;
+  }
+
+  .sceneDivider{
+    width: min(820px, 90vw);
+    height: 14px;
+    position: relative;
+    opacity: .85;
+  }
+  .sceneDivider::before{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%);
+    width: min(520px, 76vw);
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.70), rgba(255,255,255,0));
+    box-shadow: 0 10px 28px rgba(0,0,0,.14);
+  }
+  .sceneDivider::after{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%);
+    width: 9px; height: 9px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.92);
+    box-shadow: 0 12px 30px rgba(0,0,0,.18);
+  }
+
+  .sceneText{
+    width: min(1200px, 92vw);
+    font-size: clamp(22px, 1.6vw, 40px);
+    line-height: 1.35;
+    font-weight: 800;
+    opacity: .98;
+    white-space: normal;
+  }
+
+  /* CLOCK (BIGGER) */
+  .sceneClockTime{
+    font-size: clamp(130px, 12.8vw, 280px);
+    font-weight: 950;
+    letter-spacing: .02em;
+    line-height: 1;
+  }
+  .sceneClockDate{
+    font-size: clamp(30px, 2.6vw, 64px);
+    opacity: .95;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+  .sceneClockHijri{
+    font-size: clamp(24px, 2.1vw, 52px);
+    opacity: .88;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  /* RAMADHAN footer */
+  .ramadhanFooter{
+    width: min(1400px, 92vw);
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 18px;
+    margin-top: 10px;
+  }
+  .rfLabel{
+    font-size: clamp(18px, 1.2vw, 30px);
+    letter-spacing: .12em;
+    font-weight: 900;
+    opacity: .9;
+  }
+  .rfTime{
+    font-size: clamp(36px, 3.2vw, 86px);
+    font-weight: 950;
+    letter-spacing: .02em;
+    margin-top: 2px;
+  }
+  @media (max-width: 900px){
+    .ramadhanFooter{ grid-template-columns: 1fr; }
+  }
+
+  /* DONATION */
+  .donateAmount{
+    font-size: clamp(54px, 6.4vw, 150px);
+    font-weight: 950;
+    letter-spacing: .01em;
+    line-height: 1.05;
+    margin-top: 6px;
+  }
+  .donateBar{
+    width: min(1180px, 92vw);
+    height: 52px;
+    border: 3px solid rgba(255,255,255,.90);
+    border-radius: 999px;
+    position: relative;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .donateInner{
+    position: absolute;
+    inset: 6px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.14);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+    overflow: hidden;
+  }
+  .donateFill{
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: calc(var(--pct, 0) * 1%);
+    background: rgba(255,255,255,.92);
+    border-radius: 999px;
+    transition: width .5s ease;
+  }
+  .donateRow{
+    width: min(1180px, 92vw);
+    margin-top: 14px;
+    display:flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .donatePctText,
+  .donateGoal{
+    font-size: clamp(36px, 2.8vw, 68px);
+    font-weight: 950;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .95;
+    white-space: nowrap;
+  }
+  .donateGoal{ text-align:right; }
+
+  /* =========================
+     MEDIA SLIDES (GAMBAR / VIDEO)
+  ========================== */
+  .sceneWrap.sceneMedia{
+    gap: 14px;
+  }
+  .sceneWrap.sceneMedia .mediaFrame{
+    width: min(1400px, 92vw);
+    max-height: 38vh;
+    border-radius: 22px;
+    overflow: hidden;
+    background: rgba(0,0,0,.14);
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 22px 80px rgba(0,0,0,.22);
+  }
+  .sceneWrap.sceneMedia .mediaEl{
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    background: rgba(0,0,0,.12);
+  }
+  body.layout-left .sceneWrap.sceneMedia .mediaFrame{ max-height: 54vh; width: min(1400px, 100%); }
+  body.layout-hide .sceneWrap.sceneMedia .mediaFrame{ max-height: 62vh; }
+
+  /* =========================
+     EVENT (FINAL CLEAN)
+  ========================== */
+  .sceneWrap.sceneEvent{
+    transform: translateY(-22px);
+    padding: 10px 22px 0;
+    gap: 14px;
+  }
+
+  .sceneEvent .eventTitleWrap{
+    width: min(1400px, 96vw);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 10px;
+  }
+  .sceneEvent .eventTitle{
+    font-size: clamp(54px, 4.5vw, 112px);
+    letter-spacing: .14em;
+    font-weight: 950;
+    line-height: 1.03;
+    text-transform: uppercase;
+    text-shadow: 0 18px 55px rgba(0,0,0,.22);
+  }
+  .sceneEvent .eventTitleLine{
+    width: min(980px, 92vw);
+    height: 14px;
+    position: relative;
+    opacity: 1;
+    margin-top: 2px;
+  }
+  .sceneEvent .eventTitleLine::before{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%);
+    width: min(760px, 78vw);
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.88), rgba(255,255,255,0));
+    box-shadow: 0 10px 28px rgba(0,0,0,.18);
+  }
+  .sceneEvent .eventTitleLine::after{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%);
+    width: 10px; height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.95);
+    box-shadow: 0 12px 30px rgba(0,0,0,.18);
+  }
+
+  .sceneEvent .eventWhere{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+
+    padding: 14px 22px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.20);
+    box-shadow: 0 14px 44px rgba(0,0,0,.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    width: min(1200px, 92vw);
+  }
+  .sceneEvent .eventPin{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width: clamp(34px, 3.0vw, 70px);
+    height: clamp(34px, 3.0vw, 70px);
+    border: 4px solid rgba(255,255,255,.92);
+    border-radius: 999px;
+    flex: 0 0 auto;
+  }
+  .sceneEvent .eventPin svg{ width: 65%; height: 65%; }
+  .sceneEvent .eventWhereText{
+    display:inline-block;
+    max-width: 90%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    font-size: clamp(30px, 2.6vw, 66px);
+    letter-spacing: .08em;
+    font-weight: 950;
+    line-height: 1.05;
+    text-transform: uppercase;
+  }
+
+  .sceneEvent .eventRange{
+    width: min(1200px, 92vw);
+    display:flex;
+    justify-content:center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  .sceneEvent .eventChip{
+    background: rgba(255,255,255,.92);
+    color: rgba(0,0,0,.78);
+    border-radius: 18px;
+    padding: 16px 20px;
+    min-width: min(560px, 92vw);
+    box-shadow: 0 18px 55px rgba(0,0,0,.14);
+    border: 1px solid rgba(0,0,0,.06);
+
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap: 14px;
+  }
+  .sceneEvent .eventChip span{
+    font-size: clamp(16px, 1.4vw, 28px);
+    font-weight: 950;
+    letter-spacing: .18em;
+    opacity: .55;
+    text-transform: uppercase;
+  }
+  .sceneEvent .eventChip b{
+    font-size: clamp(30px, 2.5vw, 62px);
+    font-weight: 950;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+
+  .sceneEvent .eventDesc{
+    width: min(1400px, 96vw);
+    margin-top: 4px;
+
+    border-radius: 24px;
+    background: rgba(0,0,0,.14);
+    border: 1px solid rgba(255,255,255,.16);
+    box-shadow: 0 22px 70px rgba(0,0,0,.18);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    overflow: hidden;
+  }
+  .sceneEvent .eventDescInner{
+    padding: 18px 22px;
+    font-size: clamp(32px, 2.7vw, 74px);
+    line-height: 1.16;
+    font-weight: 950;
+    letter-spacing: .01em;
+    opacity: .98;
+  }
+
+  /* =========================
+     ANNOUNCEMENT (FINAL)
+  ========================== */
+  .sceneWrap.sceneAnn{
+    padding: 28px 26px 22px;
+    gap: 18px;
+    transform: translateY(-10px);
+  }
+
+  .annTop{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .annBadge{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight: 950;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    font-size: clamp(22px, 2.0vw, 44px);
+    padding: 10px 18px;
+    border-radius: 999px;
+
+    background: rgba(255,255,255,.92);
+    color: rgba(var(--accent-900-rgb), .95);
+    box-shadow: 0 18px 55px rgba(0,0,0,.16);
+    border: 1px solid rgba(0,0,0,.06);
+  }
+  .annTitle{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight: 950;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    line-height: 1.03;
+    text-align:center;
+
+    font-size: clamp(56px, 4.6vw, 120px);
+    text-shadow: 0 18px 55px rgba(0,0,0,.22);
+  }
+
+  .annLine{
+    width: min(980px, 92vw);
+    height: 14px;
+    position: relative;
+    opacity: 1;
+    margin-top: 2px;
+  }
+  .annLine::before{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%);
+    width: min(760px, 78vw);
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.88), rgba(255,255,255,0));
+    box-shadow: 0 10px 28px rgba(0,0,0,.18);
+  }
+  .annLine::after{
+    content:"";
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%);
+    width: 10px; height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.95);
+    box-shadow: 0 12px 30px rgba(0,0,0,.18);
+  }
+
+  .annPanel{
+    width: min(1500px, 96vw);
+    border-radius: 28px;
+    background: rgba(0,0,0,.16);
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 26px 85px rgba(0,0,0,.20);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    position: relative;
+    overflow: hidden;
+    max-height: min(46vh, 560px);
+  }
+  .annPanel::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:0;
+    height: 80px;
+    pointer-events:none;
+    background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.18) 35%, rgba(0,0,0,.28));
+  }
+
+  .annText{
+    padding: 22px 26px;
+    text-align:center;
+    font-weight: 950;
+    letter-spacing: .01em;
+    line-height: 1.12;
+    opacity: .98;
+    font-size: clamp(44px, 3.6vw, 96px);
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .annText.size-lg{ font-size: clamp(38px, 3.1vw, 84px); }
+  .annText.size-md{ font-size: clamp(32px, 2.6vw, 72px); }
+  .annText.size-sm{ font-size: clamp(26px, 2.2vw, 58px); }
+
+  /* =========================
+     LAYOUT: schedule bottom/left/hide
+  ========================== */
+  body.layout-hide .bottom{ display:none; }
+  body.layout-hide .top{ height: 100vh; }
+  body.layout-hide{ --top-h: 100vh; --bottom-h: 0vh; }
+
+  /* LEFT SIDEBAR MODE */
+  body.layout-left{ --side-w: min(36vw, 520px); }
+  body.layout-left .wrap{ flex-direction: row; }
+
+  body.layout-left .bottom{
+    order: -1;
+    height: 100vh;
+    width: var(--side-w);
+    flex: 0 0 var(--side-w);
+    border-top: none;
+    border-right: 1px solid rgba(255,255,255,.65);
+    padding: 14px;
+    overflow: auto;
+  }
+
+  body.layout-left .top{
+    height: 100vh;
+    width: calc(100vw - var(--side-w));
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 22px 30px 0;
+  }
+
+  body.layout-left .centerContent{
+    width: 100%;
+    max-width: 100%;
+    padding: 0 8px;
+  }
+  body.layout-left .slideBox{
+    width: min(1400px, 100%);
+    max-width: 100%;
+  }
+
+  body.layout-left .schedule{
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  body.layout-left .card{
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "name time"
+      "iq   time";
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 8px;
+    padding: 14px 16px;
+    border-radius: 18px;
+  }
+  body.layout-left .pName{
+    grid-area: name;
+    margin: 0;
+    text-align: left;
+    font-weight: 800;
+    letter-spacing: 2px;
+    opacity: .95;
+    font-size: clamp(18px, 1.45vw, 26px);
+    line-height: 1.05;
+  }
+  body.layout-left .pIqWrap{
+    grid-area: iq;
+    width: fit-content;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(var(--accent-rgb), .10);
+    border: 1px solid rgba(var(--accent-rgb), .16);
+  }
+  body.layout-left .pIqLabel{
+    font-weight: 900;
+    letter-spacing: 1px;
+    opacity: .78;
+    font-size: clamp(10px, .95vw, 13px);
+  }
+  body.layout-left .pIq{
+    font-weight: 900;
+    letter-spacing: .6px;
+    font-size: clamp(16px, 1.35vw, 22px);
+    min-width: 4ch;
+    text-align: right;
+  }
+  body.layout-left .pTime{
+    grid-area: time;
+    margin: 0;
+    justify-self: end;
+    align-self: center;
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: rgba(var(--accent-900-rgb), .95);
+    font-size: clamp(54px, 3.6vw, 92px);
+    line-height: 1;
+  }
+
+  /* fix donation width in layout-left */
+  body.layout-left .donateBar,
+  body.layout-left .donateRow{
+    width: min(1180px, 100%);
+  }
+  body.layout-left .donateRow{ flex-wrap: wrap; }
+  body.layout-left .donateGoal{ margin-left: auto; }
+
+  /* event/ann safer in layout-left */
+  body.layout-left .sceneWrap.sceneEvent{
+    transform: translateY(-10px);
+    padding: 10px 14px 0;
+    gap: 12px;
+  }
+  body.layout-left .sceneEvent .eventTitle{
+    font-size: clamp(34px, 3.8vw, 74px);
+  }
+  body.layout-left .sceneEvent .eventTitleLine{
+    width: min(720px, 94%);
+  }
+  body.layout-left .sceneEvent .eventWhere{
+    width: 100%;
+    padding: 10px 14px;
+  }
+  body.layout-left .sceneEvent .eventWhereText{
+    font-size: clamp(20px, 2.2vw, 44px);
+  }
+  body.layout-left .sceneEvent .eventPin{
+    width: clamp(26px, 2.2vw, 48px);
+    height: clamp(26px, 2.2vw, 48px);
+    border-width: 3px;
+  }
+  body.layout-left .sceneEvent .eventChip{
+    min-width: 0;
+    width: min(520px, 100%);
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+  body.layout-left .sceneEvent .eventChip span{
+    font-size: clamp(12px, 1.1vw, 18px);
+  }
+  body.layout-left .sceneEvent .eventChip b{
+    font-size: clamp(20px, 1.9vw, 36px);
+  }
+  body.layout-left .sceneEvent .eventDescInner{
+    font-size: clamp(18px, 2.0vw, 42px);
+    padding: 14px 14px;
+  }
+
+  body.layout-left .sceneWrap.sceneAnn{
+    transform: translateY(0px);
+    padding: 14px 12px 0;
+    gap: 10px;
+  }
+  body.layout-left .annTitle{
+    font-size: clamp(28px, 2.7vw, 56px);
+    letter-spacing: .12em;
+  }
+  body.layout-left .annBadge{
+    font-size: clamp(14px, 1.2vw, 20px);
+    padding: 8px 12px;
+    letter-spacing: .16em;
+  }
+  body.layout-left .annPanel{
+    width: 100%;
+    max-width: 100%;
+    border-radius: 18px;
+    max-height: min(52vh, 420px);
+  }
+  body.layout-left .annPanel::after{ height: 64px; }
+  body.layout-left .annText{
+    padding: 14px 14px;
+    font-size: clamp(18px, 1.8vw, 40px);
+    line-height: 1.14;
+  }
+  body.layout-left .annText.size-lg{ font-size: clamp(17px, 1.7vw, 36px); }
+  body.layout-left .annText.size-md{ font-size: clamp(16px, 1.6vw, 32px); }
+  body.layout-left .annText.size-sm{ font-size: clamp(15px, 1.45vw, 28px); }
+  body.layout-left .annLine{ width: 100%; height: 12px; }
+  body.layout-left .annLine::before{ width: min(520px, 92%); height: 2.5px; }
+  body.layout-left .annLine::after{ width: 8px; height: 8px; }
+
+  /* =========================
+     SPECIAL SCREEN: ADZAN / IQOMAH
+  ========================== */
+
+  #countdownBox .subline{
+    margin-top: 10px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    font-size: clamp(18px, 2.0vw, 44px);
+    opacity: .94;
+    text-shadow: 0 18px 50px rgba(0,0,0,.22);
+  }
+  #countdownBox.specialOnly .countdown{ display: none; }
+  #countdownBox.specialOnly .headline{
+    font-size: clamp(48px, 6.2vw, 140px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    opacity: .98;
+    text-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  #countdownBox.specialOnly{ padding-top: 10px; }
+
+  /* =========================
+     RESPONSIVE
+  ========================== */
+  @media (max-width: 980px){
+    :root{ --top-h: 68vh; --bottom-h: 32vh; }
+    .top{ padding: 20px 16px 0; }
+    .schedule{ gap: 10px; grid-template-columns: repeat(4, 1fr); }
+    .card{ border-radius: 16px; }
+    .topBar{ padding: 14px 14px; }
+    .dateStack{ max-width: 26ch; }
+  }
+  @media (max-width: 720px){
+    .schedule{ grid-template-columns: 1fr 1fr; }
+    .bottom{ overflow:auto; }
+    .topBar{
+      flex-direction:column;
+      align-items:flex-start;
+      gap:14px;
+    }
+    .topRight{
+      width:100%;
+      justify-content:space-between;
+    }
+    .dateStack{ align-items:flex-end; }
+  }
+
+  /* =========================
+     BLACKOUT (LAYAR HITAM)
+  ========================== */
+  .blackoutOverlay{
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 10000;
+    display: none;
+  }
+  body.blackoutOn .wrap,
+  body.blackoutOn .bg,
+  body.blackoutOn #bgVideo{
+    opacity: 0;
+    pointer-events: none;
+  }
+
+
+  /* =========================
+     AUDIO UNLOCK (AUTOPLAY POLICY)
+  ========================== */
+  .audioUnlock{
+    position: fixed;
+    inset: 0;
+    z-index: 12000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0,0,0,.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .audioUnlockCard{
+    width: min(780px, 100%);
+    border-radius: 22px;
+    background: rgba(255,255,255,.95);
+    color: #0b1a2a;
+    box-shadow: 0 18px 60px rgba(0,0,0,.35);
+    border: 1px solid rgba(0,0,0,.10);
+    padding: 18px 18px;
+    text-align: center;
+  }
+  .audioUnlockTitle{
+    font-family: Oswald, Inter, sans-serif;
+    font-weight: 800;
+    letter-spacing: .08em;
+    font-size: clamp(26px, 2.4vw, 44px);
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+  .audioUnlockText{
+    margin: 0 0 16px;
+    font-weight: 800;
+    font-size: clamp(14px, 1.4vw, 22px);
+    opacity: .9;
+  }
+  .audioUnlockBtn{
+    appearance: none;
+    border: 0;
+    cursor: pointer;
+    border-radius: 16px;
+    padding: 14px 18px;
+    font-weight: 900;
+    font-size: clamp(14px, 1.35vw, 22px);
+    letter-spacing: .04em;
+    color: #fff;
+    background: rgba(var(--accent-700-rgb), 1);
+    box-shadow: 0 12px 28px rgba(0,0,0,.18);
+  }
+  .audioUnlockBtn:active{ transform: translateY(1px); }
+
+
+/* anti "flash default" saat refresh: sembunyikan sampai settings ter-apply */
+body.booting{ opacity:0; }
+</style>
+</head>
+
+<body class="booting">
+  <div class="bg" id="bg"></div>
+  <video id="bgVideo" muted playsinline autoplay loop></video>
+  <audio id="mp3Player" preload="none"></audio>
+
+  <div id="blackoutOverlay" class="blackoutOverlay" aria-hidden="true"></div>
+
+
+  <div id="audioUnlock" class="audioUnlock" role="dialog" aria-modal="true" aria-label="Aktifkan suara">
+    <div class="audioUnlockCard">
+      <div class="audioUnlockTitle">AKTIFKAN SUARA</div>
+      <p class="audioUnlockText">
+        Browser memblokir autoplay audio. Sentuh / klik tombol di bawah sekali agar Adzan &amp; Tilawah bisa bersuara.
+      </p>
+      <button id="audioUnlockBtn" class="audioUnlockBtn">AKTIFKAN</button>
+    </div>
+  </div>
+
+
+  <div class="wrap">
+    <section class="top">
+      <div class="topBar">
+        <div class="brand">
+          <div class="brandText">
+            <div class="t1" id="masjidName">Masjid Box</div>
+            <div class="t2" id="masjidAddr">Jl. Contoh Alamat No. 123, Kota Anda</div>
+          </div>
+        </div>
+
+        <div class="topRight">
+          <div class="nowTime" id="nowTime">--:--</div>
+          <div class="dateStack">
+            <div class="nowDate" id="nowDate">—</div>
+            <div class="hijriDate" id="hijriDate">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="center">
+        <div class="centerContent">
+
+         <div id="countdownBox" style="display:none">
+
+            <div class="headline" id="headline">ADZAN DALAM</div>
+            <div class="subline" id="subline"></div>
+
+            <div class="countdown" aria-label="countdown">
+              <div class="cd">
+                <div class="cdNum" id="cdH">00</div>
+                <div class="cdLabel">JAM</div>
+              </div>
+
+              <div class="colon" aria-hidden="true"><span></span><span></span></div>
+
+              <div class="cd">
+                <div class="cdNum" id="cdM">00</div>
+                <div class="cdLabel">MENIT</div>
+              </div>
+
+              <div class="colon" aria-hidden="true"><span></span><span></span></div>
+
+              <div class="cd">
+                <div class="cdNum" id="cdS">00</div>
+                <div class="cdLabel">DETIK</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slideBox" id="slideBox" style="display:none"></div>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom">
+      <div class="schedule" id="schedule"></div>
+    </section>
+  </div>
+
+<script>
+/* =========================
+   PRAYER DATA
+   (Imsak + Syuruq tampil di jadwal, countdown hanya 5 waktu)
+========================= */
+const PRAYERS_ALL_DEFAULT = [
+  { key:"imsak",   name:"IMSAK",   time:"04:16", iq:null },
+  { key:"subuh",   name:"SUBUH",   time:"04:26", iq:"04:27" },
+  { key:"syuruq",  name:"SYURUQ",  time:"05:50", iq:null },
+  { key:"dzuhur",  name:"DZUHUR",  time:"12:03", iq:"12:10" },
+  { key:"ashar",   name:"ASHAR",   time:"15:03", iq:"15:10" },
+  { key:"maghrib", name:"MAGHRIB", time:"17:58", iq:"18:05" },
+  { key:"isya",    name:"ISYA",    time:"18:59", iq:"19:10" },
+];
+
+const ADZAN_KEYS = new Set(["subuh","dzuhur","ashar","maghrib","isya"]);
+
+function isHHMM(v){
+  return (typeof v === "string") && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+}
+
+function hhmmToMin(hhmm){
+  if (!isHHMM(hhmm)) return null;
+  const [h,m] = hhmm.split(":").map(x=>parseInt(x,10));
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+  return h*60 + m;
+}
+
+/* =========================
+   JUMAT RULE (EDIT)
+   - Khusus hari Jumat, IQOMAH Dzuhur dinonaktifkan
+========================= */
+function isFriday(){
+  // 0=Min, 1=Sen, 2=Sel, 3=Rab, 4=Kam, 5=Jum, 6=Sab
+  return effNowDate().getDay() === 5;
+}
+
+function getPrayersAll(settings){
+  const incoming = settings && (settings.prayers || settings.prayersAll);
+  const list = Array.isArray(incoming) ? incoming : PRAYERS_ALL_DEFAULT;
+
+  const byKey = new Map();
+  for (const x of list){
+    if (!x || typeof x !== "object") continue;
+    const k = String(x.key || "").toLowerCase();
+    if (k) byKey.set(k, x);
+  }
+
+  const friday = isFriday();
+
+  return PRAYERS_ALL_DEFAULT.map(def => {
+    const x = byKey.get(def.key) || {};
+    const time = isHHMM(x.time) ? x.time : def.time;
+
+    // iq: boleh null / empty -> null
+    let iq = null;
+    if (isHHMM(x.iq)) iq = x.iq;
+    else if (x.iq == null || x.iq === "") iq = null;
+    else iq = def.iq;
+
+    // RULE: Jumat => Dzuhur iqomah OFF
+    if (friday && def.key === "dzuhur"){
+      iq = null;
+    }
+
+    return { key:def.key, name:def.name, time, iq };
+  });
+}
+
+function getAdzanOnly(settings){
+  return getPrayersAll(settings).filter(p => ADZAN_KEYS.has(p.key));
+}
+
+/* =========================
+   HELPERS
+========================= */
+const $ = (sel) => document.querySelector(sel);
+const rootStyle = document.documentElement.style;
+
+const pad2 = (n) => String(n).padStart(2,"0");
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+function setCssVar(name, value){ rootStyle.setProperty(name, value); }
+
+function escapeHtml(str){
+  return String(str)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#39;");
+}
+
+function nl2br(s){
+  const t = (s == null) ? "" : String(s);
+  return escapeHtml(t).replace(/\n/g, "<br>");
+}
+
+/* marquee */
+function setMarquee(el, text){
+  if (!el) return;
+  const t = (text == null) ? "" : String(text);
+
+  el.classList.remove("marquee");
+  el.style.removeProperty("--marqueeDur");
+  el.textContent = t;
+
+  requestAnimationFrame(() => {
+    if (el.scrollWidth <= el.clientWidth + 4) return;
+
+    const safe = escapeHtml(t);
+    el.classList.add("marquee");
+    el.innerHTML = `<span class="marqueeTrack"><span>${safe}</span><span aria-hidden="true">${safe}</span></span>`;
+
+    requestAnimationFrame(() => {
+      const px = el.scrollWidth || 600;
+      const dur = clamp(px / 80, 10, 40);
+      el.style.setProperty("--marqueeDur", `${dur}s`);
+    });
+  });
+}
+
+function applyBrandMarquee(name, addr){
+  setMarquee($("#masjidName"), name);
+  setMarquee($("#masjidAddr"), addr);
+}
+
+/* date/time */
+function parseHHMM(hhmm){
+  const [h,m] = hhmm.split(":").map(Number);
+  return {h,m};
+}
+function dateAtToday(hhmm){
+  const {h,m} = parseHHMM(hhmm);
+  const d = effNowDate();
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+function formatJam(d){ return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+
+function formatTanggal(d){
+  const hari  = ["MINGGU","SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"];
+  const bulan = ["JANUARI","FEBRUARI","MARET","APRIL","MEI","JUNI","JULI","AGUSTUS","SEPTEMBER","OKTOBER","NOVEMBER","DESEMBER"];
+  return `${hari[d.getDay()]}, ${d.getDate()} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function formatTanggalHijri(d){
+  try{
+    const fmt = new Intl.DateTimeFormat("id-ID-u-ca-islamic", { day:"numeric", month:"long", year:"numeric" });
+    let out = fmt.format(d).replace(/\s+/g," ").trim();
+    if (!/H/i.test(out)) out += " H";
+    return out.toUpperCase().replace(/\bRAMADAN\b/g, "RAMADHAN");
+  }catch(e){
+    return "";
+  }
+}
+
+function formatHijriDayMonth(d){
+  try{
+    const fmt = new Intl.DateTimeFormat("id-ID-u-ca-islamic", { day:"numeric", month:"long" });
+    let out = fmt.format(d).replace(/\s+/g," ").trim();
+    return out.toUpperCase().replace(/\bRAMADAN\b/g, "RAMADHAN");
+  }catch(e){
+    return "";
+  }
+}
+
+/* =========================
+   SOUND ENGINE (simple chime)
+========================= */
+let _audioCtx = null;
+function ensureAudioCtx(){
+  if (_audioCtx) return _audioCtx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  _audioCtx = new AC();
+  return _audioCtx;
+}
+function armAudioUnlock(){
+  const unlock = () => {
+    const ctx = ensureAudioCtx();
+    if (ctx && ctx.state === "suspended") ctx.resume().catch(()=>{});
+  };
+  window.addEventListener("pointerdown", unlock, { passive:true });
+  window.addEventListener("keydown", unlock);
+}
+armAudioUnlock();
+
+function playChime(durSec, vol){
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+
+  if (ctx.state === "suspended"){
+    ctx.resume().catch(()=>{});
+  }
+
+  const now = ctx.currentTime;
+  const dur = clamp(Number(durSec || 1), 0.2, 600);
+  const volume = clamp(Number(vol ?? 0.35), 0, 1);
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume), now + 0.03);
+  master.gain.setValueAtTime(Math.max(0.0001, volume), now + Math.max(0.03, dur - 0.25));
+  master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  master.connect(ctx.destination);
+
+  const freqs = [440, 554.37, 659.25, 880];
+
+  const nodes = freqs.map((f, i) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, now);
+
+    const layer = volume * (i === 3 ? 0.22 : 0.35);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, layer), now + 0.05 + i*0.01);
+    g.gain.setValueAtTime(Math.max(0.0001, layer), now + Math.max(0.06, dur - 0.35));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(g);
+    g.connect(master);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+    return { osc, g };
+  });
+
+  setTimeout(() => {
+    try { master.disconnect(); } catch(e){}
+    for (const n of nodes){
+      try { n.osc.disconnect(); } catch(e){}
+      try { n.g.disconnect(); } catch(e){}
+    }
+  }, Math.ceil((dur + 0.2) * 1000));
+}
+
+/* =========================
+   SETTINGS
+========================= */
+const STORAGE_KEY = "layar_sholat_settings_v3";
+
+
+// Virtual clock offset (diambil dari server: /api/timeinfo)
+let TIME_OFFSET_MS = 0;
+function effNowMs(){ return Date.now() + TIME_OFFSET_MS; }
+function effNowDate(){ return new Date(effNowMs()); }
+
+async function syncTime(){
+  try{
+    const res = await fetch("/api/timeinfo", { cache:"no-store" });
+    if(!res.ok) throw new Error("bad status");
+    const ti = await res.json();
+    if (ti && Number.isFinite(Number(ti.nowMs))){
+      // offset berdasarkan "sekarang" dari server
+      TIME_OFFSET_MS = Number(ti.nowMs) - Date.now();
+    }
+  }catch(e){
+    // ignore
+  }
+}
+
+const DEFAULT_SETTINGS = {
+  accent: "#2f6fb2",
+  bgType: "grad",            // grad | custom | image | video
+  bgPreset: "grad1",
+  bgTop: "#3f7fc1",
+  bgBottom: "#2f6fb2",
+  bgValue: null,
+  patternOn: true,
+  updatedAt: 0,
+
+  scheduleLayout: "bottom",  // bottom | left | hide
+  centerMode: "auto",        // auto | countdown | slides
+  autoCountdownThresholdMin: 45,
+
+  slidesOrder: [
+    "mutePhone","announcement","imageSlide","videoSlide",
+    "event","clock","donationCampaign"
+  ],
+  slides: {
+    mutePhone:        { enabled: true,  durationSec: 8,  config: { title:"Matikan/Senyapkan HP", message:"Mohon nonaktifkan suara / mode senyap." } },
+    announcement:     { enabled: false, durationSec: 12, config: { title:"Pengumuman", text:"" } },
+    imageSlide:       { enabled: false, durationSec: 12, config: { title:"Slide Gambar", url:"" } },
+    videoSlide:       { enabled: false, durationSec: 12, config: { title:"Slide Video", url:"" } },
+    event:            { enabled: false, durationSec: 14, config: { title:"Agenda/Acara", from:"", to:"", where:"", text:"" } },
+    clock:            { enabled: false, durationSec: 10, config: { title:"Jam", style:"digital" } },
+    donationCampaign: { enabled: false, durationSec: 12, config: { title:"Program Donasi", current:0, goal:0, text:"" } },
+  },
+
+  masjidName: "Masjid Box",
+  masjidAddr: "Jl. Contoh Alamat No. 123, Kota Anda",
+
+  adzanScreenSec: 60,
+  iqomahScreenSec: 45,
+
+  
+  blackoutAfterIqomahEnabled: false,
+  blackoutAfterIqomahSec: 300,
+
+  powerSaveEnabled: false,
+  powerSaveRanges: [],
+
+soundEnabled: true,
+  adzanSoundOn: true,
+  iqomahSoundOn: true,
+  soundVolume: 0.35,
+  // AUDIO MP3
+  adzanMp3Library: [],
+  adzanAuto: {
+    enabled: false,
+    byPrayer: {
+      subuh:   { enabled: true, fileId: null },
+      dzuhur:  { enabled: true, fileId: null },
+      ashar:   { enabled: true, fileId: null },
+      maghrib: { enabled: true, fileId: null },
+      isya:    { enabled: true, fileId: null },
+    }
+  },
+  tilawahMp3Library: [],
+  tilawahEnabled: false,
+  tilawahSchedules: [],
+};
+
+function loadLocalSettings(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || null; }
+  catch(e){ return null; }
+}
+
+async function fetchSettings(){
+  try{
+    const res = await fetch("/api/settings", { cache: "no-store" });
+    if (!res.ok) throw new Error("bad status");
+    const s = await res.json();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    return s;
+  }catch(e){
+    return loadLocalSettings() || DEFAULT_SETTINGS;
+  }
+}
+
+/* =========================
+   THEME ENGINE
+========================= */
+const BG_PRESETS = {
+  grad1: `linear-gradient(180deg, #3f7fc1, #2f6fb2)`,
+  grad2: `linear-gradient(180deg, #205ea8, #0f3f7c)`,
+  grad3: `linear-gradient(180deg, #3f7fc1 0%, #2f6fb2 45%, #1f4f8f 100%)`,
+};
+
+const patternSvg = encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M20 2 L38 12 L38 28 L20 38 L2 28 L2 12 Z"
+            fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="160" height="160" fill="url(#p)"/>
+</svg>
+`);
+const patternCss = `url("data:image/svg+xml,${patternSvg}")`;
+
+function hexToRgb(hex){
+  const h = hex.replace("#","").trim();
+  const v = h.length === 3 ? h.split("").map(c => c + c).join("") : h;
+  const num = parseInt(v, 16);
+  return { r: (num>>16)&255, g:(num>>8)&255, b:num&255 };
+}
+function rgbToHsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h=0, s=0, l=(max+min)/2;
+  const d = max-min;
+  if (d !== 0){
+    s = d / (1 - Math.abs(2*l - 1));
+    switch(max){
+      case r: h = ((g-b)/d) % 6; break;
+      case g: h = (b-r)/d + 2; break;
+      case b: h = (r-g)/d + 4; break;
+    }
+    h = Math.round(h * 60);
+    if (h < 0) h += 360;
+  }
+  return { h, s, l };
+}
+function hslToRgb(h,s,l){
+  const c = (1 - Math.abs(2*l - 1)) * s;
+  const x = c * (1 - Math.abs(((h/60) % 2) - 1));
+  const m = l - c/2;
+  let r=0,g=0,b=0;
+  if (0<=h && h<60)        { r=c; g=x; b=0; }
+  else if (60<=h && h<120) { r=x; g=c; b=0; }
+  else if (120<=h && h<180){ r=0; g=c; b=x; }
+  else if (180<=h && h<240){ r=0; g=x; b=c; }
+  else if (240<=h && h<300){ r=x; g=0; b=c; }
+  else                     { r=c; g=0; b=x; }
+  return { r:Math.round((r+m)*255), g:Math.round((g+m)*255), b:Math.round((b+m)*255) };
+}
+function rgbToHex({r,g,b}){
+  const to2 = (n) => n.toString(16).padStart(2,"0");
+  return `#${to2(r)}${to2(g)}${to2(b)}`;
+}
+function shadeHex(hex, deltaL){
+  const {r,g,b} = hexToRgb(hex);
+  const hsl = rgbToHsl(r,g,b);
+  const nl = clamp(hsl.l + deltaL, 0, 1);
+  return rgbToHex(hslToRgb(hsl.h, hsl.s, nl));
+}
+
+function applyAccent(accentHex){
+  const base = accentHex;
+  const c700 = shadeHex(base, -0.10);
+  const c900 = shadeHex(base, -0.28);
+
+  const b    = hexToRgb(base);
+  const s700 = hexToRgb(c700);
+  const s900 = hexToRgb(c900);
+
+  setCssVar("--accent", base);
+  setCssVar("--accent-rgb", `${b.r},${b.g},${b.b}`);
+  setCssVar("--accent-700", c700);
+  setCssVar("--accent-700-rgb", `${s700.r},${s700.g},${s700.b}`);
+  setCssVar("--accent-900", c900);
+  setCssVar("--accent-900-rgb", `${s900.r},${s900.g},${s900.b}`);
+
+  BG_PRESETS.grad1 = `linear-gradient(180deg, ${shadeHex(base, +0.14)}, ${shadeHex(base, -0.02)})`;
+  BG_PRESETS.grad2 = `linear-gradient(180deg, ${shadeHex(base, -0.06)}, ${shadeHex(base, -0.32)})`;
+  BG_PRESETS.grad3 = `linear-gradient(180deg, ${shadeHex(base, +0.14)} 0%, ${shadeHex(base, -0.02)} 45%, ${shadeHex(base, -0.22)} 100%)`;
+}
+
+function applyTheme(settings){
+  const bgVideo = document.getElementById("bgVideo");
+  if (bgVideo){
+    try{ bgVideo.pause(); }catch(e){}
+    bgVideo.removeAttribute("src");
+    bgVideo.style.display = "none";
+  }
+
+  if (settings.bgType === "video" && settings.bgValue){
+    setCssVar("--bg", `linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,.28))`);
+    if (bgVideo){
+      bgVideo.src = settings.bgValue;
+      bgVideo.style.display = "block";
+      bgVideo.play?.().catch(()=>{});
+    }
+  } else if (settings.bgType === "image" && settings.bgValue){
+    setCssVar("--bg", `url("${settings.bgValue}")`);
+  } else if (settings.bgType === "custom"){
+    setCssVar("--bg", `linear-gradient(180deg, ${settings.bgTop}, ${settings.bgBottom})`);
+  } else {
+    const key = settings.bgPreset || "grad1";
+    setCssVar("--bg", BG_PRESETS[key] || BG_PRESETS.grad1);
+  }
+
+  setCssVar("--pattern", settings.patternOn ? patternCss : "none");
+}
+
+/* =========================
+   LAYOUT + SCHEDULE
+========================= */
+function applyLayout(s){
+  const body = document.body;
+  body.classList.toggle("layout-left", s.scheduleLayout === "left");
+  body.classList.toggle("layout-hide", s.scheduleLayout === "hide");
+}
+
+function renderSchedule(settings){
+  const host = $("#schedule");
+  host.innerHTML = "";
+  for (const p of getPrayersAll(settings)){
+    const el = document.createElement("div");
+    el.className = "card";
+    el.dataset.key = p.key;
+    const iqText = p.iq ? p.iq : "—";
+    el.innerHTML = `
+      <div class="pName">${escapeHtml(p.name)}</div>
+      <div class="pTime">${escapeHtml(p.time)}</div>
+      <div class="pIqWrap">
+        <span class="pIqLabel">IQAMAH</span>
+        <span class="pIq">${escapeHtml(iqText)}</span>
+      </div>
+    `;
+    host.appendChild(el);
+  }
+}
+
+function setActivePrayer(key){
+  document.querySelectorAll(".card").forEach(el => {
+    el.classList.toggle("active", el.dataset.key === key);
+  });
+}
+
+/* =========================
+   ADZAN / IQOMAH PHASE
+========================= */
+function getSpecialPhase(settings){
+  const now = effNowDate();
+  const adzanDurMs = clamp(Number(settings.adzanScreenSec ?? 60), 0, 600) * 1000;
+  const iqDurMs    = clamp(Number(settings.iqomahScreenSec ?? 45), 0, 600) * 1000;
+
+  for (const p of getAdzanOnly(settings)){
+    const adzanAt = dateAtToday(p.time);
+    if (now < adzanAt) continue;
+
+    const adzanEnd = new Date(adzanAt.getTime() + adzanDurMs);
+    const iqAt = p.iq ? dateAtToday(p.iq) : null;
+
+    if (now >= adzanAt && now < adzanEnd){
+      return { phase:"adzan", prayer:p, at:adzanAt, end:adzanEnd };
+    }
+
+    if (iqAt){
+      if (now >= adzanEnd && now < iqAt){
+        return { phase:"iq_countdown", prayer:p, at:iqAt, end:iqAt };
+      }
+      const iqEnd = new Date(iqAt.getTime() + iqDurMs);
+      if (now >= iqAt && now < iqEnd){
+        return { phase:"iqomah", prayer:p, at:iqAt, end:iqEnd };
+      }
+    }
+  }
+  return null;
+}
+
+
+/* =========================
+   BLACKOUT (LAYAR HITAM)
+========================= */
+function hmToMin(hm){
+  if (typeof hm !== "string") return null;
+  const m = hm.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  if (!m) return null;
+  return (Number(m[1]) * 60) + Number(m[2]);
+}
+
+function getPowerSaveBlackout(settings, specialPhase){
+  if (!settings.powerSaveEnabled) return null;
+
+  // kalau sedang ada fase adzan/iq/iq_countdown, jangan blackout (biar tetap tampil)
+  if (specialPhase && (specialPhase.phase === "adzan" || specialPhase.phase === "iq_countdown" || specialPhase.phase === "iqomah")){
+    return null;
+  }
+
+  const ranges = Array.isArray(settings.powerSaveRanges) ? settings.powerSaveRanges : [];
+  if (!ranges.length) return null;
+
+  const now = effNowDate();
+  const nowMin = now.getHours()*60 + now.getMinutes();
+
+  for (const r of ranges){
+    const s = hmToMin(r && r.start);
+    const e = hmToMin(r && r.end);
+    if (s == null || e == null) continue;
+
+    const crosses = s > e;
+    const active = crosses ? (nowMin >= s || nowMin < e) : (nowMin >= s && nowMin < e);
+    if (!active) continue;
+
+    // hitung kapan berakhir (buat info internal)
+    const end = new Date(now);
+    if (!crosses){
+      end.setHours(Math.floor(e/60), e%60, 0, 0);
+    } else {
+      if (nowMin >= s){
+        // mulai malam ini, selesai besok
+        end.setDate(end.getDate()+1);
+        end.setHours(Math.floor(e/60), e%60, 0, 0);
+      } else {
+        // setelah tengah malam, selesai hari ini
+        end.setHours(Math.floor(e/60), e%60, 0, 0);
+      }
+    }
+    return { reason:"powerSave", end };
+  }
+  return null;
+}
+
+function getAfterIqomahBlackout(settings){
+  if (!settings.blackoutAfterIqomahEnabled) return null;
+  const blackoutMs = clamp(Number(settings.blackoutAfterIqomahSec ?? 0), 0, 3600) * 1000;
+  if (blackoutMs <= 0) return null;
+
+  const now = effNowDate();
+  const iqDurMs = clamp(Number(settings.iqomahScreenSec ?? 45), 0, 600) * 1000;
+
+  // cari window blackout yg sedang aktif (hari ini)
+  for (const p of getAdzanOnly(settings)){
+    if (!p.iq) continue;
+    const iqAt = dateAtToday(p.iq);
+    const iqEnd = new Date(iqAt.getTime() + iqDurMs);
+    const blkEnd = new Date(iqEnd.getTime() + blackoutMs);
+
+    if (now >= iqEnd && now < blkEnd){
+      return { reason:"afterIqomah", prayer:p, end: blkEnd };
+    }
+  }
+  return null;
+}
+
+function getBlackoutState(settings, specialPhase){
+  const afterIq = getAfterIqomahBlackout(settings);
+  if (afterIq) return afterIq;
+
+  const ps = getPowerSaveBlackout(settings, specialPhase);
+  if (ps) return ps;
+
+  return null;
+}
+
+const blackoutEl = $("#blackoutOverlay");
+let blackoutOn = false;
+
+function setBlackout(on){
+  if (!blackoutEl) return;
+  blackoutOn = !!on;
+  blackoutEl.style.display = blackoutOn ? "block" : "none";
+  document.body.classList.toggle("blackoutOn", blackoutOn);
+
+  try{
+    if (blackoutOn){
+      bgVideo.pause();
+    } else {
+      if ((lastSettings && lastSettings.bgType === "video") || (lastSettings && lastSettings.bgValue && String(lastSettings.bgValue).startsWith("/uploads/") )){
+        bgVideo.play().catch(()=>{});
+      }
+    }
+  } catch(e){}
+}
+
+
+function getNextPrayer(settings){
+  const now = effNowDate();
+  const list = getAdzanOnly(settings)
+    .map(p => ({ ...p, at: dateAtToday(p.time) }))
+    .sort((a,b) => a.at - b.at);
+
+  let next = list.find(t => t.at > now);
+  if (!next){
+    next = { ...list[0] };
+    next.at = new Date(list[0].at.getTime() + 24*60*60*1000);
+  }
+  return next;
+}
+
+/* sound trigger once per phase */
+let _lastPhaseTag = "";
+function handlePhaseSound(special, settings){
+  const tag = special ? `${special.phase}:${special.prayer.key}` : "";
+  if (tag === _lastPhaseTag) return;
+  _lastPhaseTag = tag;
+
+  if (!special) return;
+  if (!settings.soundEnabled) return;
+
+  const vol = Number(settings.soundVolume ?? 0.35);
+
+  if (special.phase === "adzan" && (settings.adzanSoundOn ?? true)){
+    playChime(Number(settings.adzanScreenSec ?? 60), vol);
+  }
+  if (special.phase === "iqomah" && (settings.iqomahSoundOn ?? true)){
+    playChime(Number(settings.iqomahScreenSec ?? 45), vol);
+  }
+}
+
+
+/* =========================
+   AUDIO MP3 (ADZAN & TILAWAH)
+========================= */
+const mp3PlayerEl = document.getElementById("mp3Player");
+const audioUnlockEl = document.getElementById("audioUnlock");
+const audioUnlockBtn = document.getElementById("audioUnlockBtn");
+let _audioBlocked = false;
+let _adzanLastPlayedTag = "";
+let _tilawahTag = "";
+let _tilawahMeta = null;
+
+function findLibItem(lib, id){
+  const arr = Array.isArray(lib) ? lib : [];
+  const key = String(id || "");
+  if (!key) return null;
+  return arr.find(x => x && (x.id === key || x.url === key)) || null;
+}
+
+function stopMp3(){
+  if (!mp3PlayerEl) return;
+  try{
+    mp3PlayerEl.pause();
+    mp3PlayerEl.currentTime = 0;
+    mp3PlayerEl.loop = false;
+  }catch(e){}
+}
+
+async function playMp3(url, { loop=false, volume=0.35 } = {}){
+  if (!mp3PlayerEl) return;
+  const u = String(url || "");
+  if (!u) return;
+  try{
+    if (mp3PlayerEl.src !== location.origin + u && mp3PlayerEl.src !== u){
+      mp3PlayerEl.src = u;
+    }
+    mp3PlayerEl.loop = !!loop;
+    mp3PlayerEl.volume = clamp(Number(volume ?? 0.35), 0, 1);
+    await mp3PlayerEl.play();
+  }catch(e){
+    // autoplay policy sering gagal kalau belum ada interaksi user
+    _audioBlocked = true;
+    try{ if (audioUnlockEl) audioUnlockEl.style.display = "flex"; }catch(_e){}
+    console.warn("MP3 gagal play (autoplay policy?)", e);
+  }
+
+}
+
+if (audioUnlockBtn){
+  audioUnlockBtn.addEventListener("click", async ()=>{
+    try{
+      _audioBlocked = false;
+      if (audioUnlockEl) audioUnlockEl.style.display = "none";
+      // coba mainkan ulang source yang terakhir dipilih
+      if (mp3PlayerEl && mp3PlayerEl.src){
+        await mp3PlayerEl.play();
+      }
+    }catch(e){
+      // kalau masih keblok, biarin overlay tetap muncul
+      _audioBlocked = true;
+      if (audioUnlockEl) audioUnlockEl.style.display = "flex";
+    }
+  });
+}
+
+function playAdzanMp3Once(prayerKey, settings){
+  const s = settings || {};
+  if (!s.adzanAuto || !s.adzanAuto.enabled) return;
+  const by = s.adzanAuto.byPrayer || {};
+  const conf = by[prayerKey] || {};
+  if (conf.enabled === false) return;
+
+  const fileId = conf.fileId || null;
+  const item = fileId ? findLibItem(s.adzanMp3Library, fileId) : null;
+  const url = item ? (item.url || item.id) : null;
+  if (!url) return;
+
+  const tag = `${prayerKey}:${url}`;
+  if (tag === _adzanLastPlayedTag) return;
+  _adzanLastPlayedTag = tag;
+
+  // saat adzan: hentikan tilawah dan play sekali
+  _tilawahTag = "";
+  stopMp3();
+  playMp3(url, { loop:false, volume: Number(s.soundVolume ?? 0.35) });
+}
+
+function isInTimeRange(nowMin, startMin, endMin){
+  if (startMin == null || endMin == null) return false;
+  if (startMin === endMin) return true;
+  if (endMin > startMin){
+    return nowMin >= startMin && nowMin < endMin;
+  }
+  // melewati tengah malam
+  return (nowMin >= startMin) || (nowMin < endMin);
+}
+
+function nowMinutes(){
+  const d = effNowDate();
+  return d.getHours()*60 + d.getMinutes();
+}
+
+function handleTilawah(special, settings){
+  const s = settings || {};
+  if (!s.tilawahEnabled) {
+    _tilawahMeta = null;
+    if (_tilawahTag) { _tilawahTag=""; stopMp3(); }
+    return;
+  }
+
+  // jangan main saat fase penting
+  if (special && ["adzan","iqomah","iq_countdown"].includes(special.phase)){
+    _tilawahMeta = null;
+    if (_tilawahTag) { _tilawahTag=""; stopMp3(); }
+    return;
+  }
+
+  const sched = Array.isArray(s.tilawahSchedules) ? s.tilawahSchedules : [];
+  const dow = effNowDate().getDay(); // 0=Min
+  const nm = nowMinutes();
+
+  let active = null;
+  for (let i=0;i<sched.length;i++){
+    const r = sched[i];
+    if (!r || r.enabled === false) continue;
+    const days = Array.isArray(r.days) ? r.days : [];
+    if (days.length && !days.includes(dow)) continue;
+    const st = hhmmToMin(r.start);
+    const en = hhmmToMin(r.end);
+    if (isInTimeRange(nm, st, en)){
+      active = { ...r, idx:i };
+      break;
+    }
+  }
+
+  if (!active){
+    _tilawahMeta = null;
+    if (_tilawahTag) { _tilawahTag=""; stopMp3(); }
+    return;
+  }
+
+  const fileId = active.fileId || null;
+  const item = fileId ? findLibItem(s.tilawahMp3Library, fileId) : (Array.isArray(s.tilawahMp3Library) ? s.tilawahMp3Library[0] : null);
+  const url = item ? (item.url || item.id) : null;
+  if (!url){
+    _tilawahMeta = null;
+    if (_tilawahTag) { _tilawahTag=""; stopMp3(); }
+    return;
+  }
+
+  const tag = `til:${active.idx}:${url}`;
+  if (tag === _tilawahTag) return;
+  _tilawahTag = tag;
+
+  // simpan info untuk ditampilkan di layar
+  const niceName = (item && (item.name || item.label || item.title)) ? String(item.name || item.label || item.title) : String(url).split("/").pop();
+  _tilawahMeta = {
+    name: niceName,
+    start: active.start,
+    end: active.end,
+  };
+
+  // play loop selama range aktif
+  playMp3(url, { loop:true, volume: Number(s.soundVolume ?? 0.35) });
+}
+
+
+/* =========================
+   SLIDES
+========================= */
+const slideBoxEl = $("#slideBox");
+const countdownBoxEl = $("#countdownBox");
+
+let slideIndex = 0;
+let slideNextAt = 0;
+let activeSlideId = null;
+
+function fadeInSlideBox(){
+  slideBoxEl.classList.add("is-out");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    slideBoxEl.classList.remove("is-out");
+  }));
+}
+
+function showSlideWithTransition(html){
+  if (slideBoxEl.style.display === "none"){
+    slideBoxEl.innerHTML = html;
+    slideBoxEl.style.display = "block";
+    fadeInSlideBox();
+    return;
+  }
+  slideBoxEl.classList.add("is-out");
+  setTimeout(() => {
+    slideBoxEl.innerHTML = html;
+    void slideBoxEl.offsetWidth;
+    slideBoxEl.classList.remove("is-out");
+  }, 240);
+}
+
+function getSlidesInOrder(settings){
+  const order = Array.isArray(settings.slidesOrder) ? settings.slidesOrder : [];
+  const slides = settings.slides || {};
+  return order
+    .map(id => ({ id, data: slides[id] || null }))
+    .filter(x => x.data && x.data.enabled);
+}
+
+function prayerTimeByKey(settings, key){
+  const p = getPrayersAll(settings).find(x => x.key === key);
+  return p ? p.time : "—";
+}
+
+function renderSlideHtml(id, slide, settings){
+  const baseId = (id||"").toString().split("__")[0];
+  const cfg = (slide && slide.config) ? slide.config : {};
+  const title = (cfg.title || id || "").toString().trim() || id;
+
+  // media slides
+  if (baseId === "imageSlide" || baseId === "videoSlide"){
+    const url = (cfg.url || cfg.src || "").toString().trim();
+    const upper = escapeHtml(title).toUpperCase();
+
+    if (!url){
+      return `
+        <div class="sceneWrap">
+          <div class="sceneKicker">${upper}</div>
+          <div class="sceneDivider" aria-hidden="true"></div>
+          <div class="sceneText">URL belum diisi. Buka Settings → Slides → isi URL.</div>
+        </div>
+      `;
+    }
+
+    const mediaHtml = (baseId === "imageSlide")
+      ? `<img class="mediaEl" src="${escapeHtml(url)}" alt="" loading="lazy" decoding="async">`
+      : `<video class="mediaEl" src="${escapeHtml(url)}" autoplay muted loop playsinline></video>`;
+
+    return `
+      <div class="sceneWrap sceneMedia">
+        <div class="sceneKicker">${upper}</div>
+        <div class="sceneDivider" aria-hidden="true"></div>
+        <div class="mediaFrame">${mediaHtml}</div>
+      </div>
+    `;
+  }
+
+  // mutePhone as announcement style
+  if (baseId === "mutePhone"){
+    const text = (cfg.message || cfg.text || "Mohon nonaktifkan suara / mode senyap.").toString().trim();
+    return `
+      <div class="sceneWrap sceneAnn">
+        <div class="annTop">
+          <div class="annBadge">REMINDER</div>
+          <div class="annTitle">${escapeHtml(title).toUpperCase()}</div>
+        </div>
+        <div class="annLine" aria-hidden="true"></div>
+        <div class="annPanel">
+          <div class="annText size-lg">${nl2br(text)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // announcement
+  if (baseId === "announcement"){
+    const text = (cfg.text || cfg.message || "").toString().trim() || "—";
+    const len = text.replace(/\s+/g, " ").trim().length;
+    const sizeClass =
+      (len <= 70)  ? "" :
+      (len <= 140) ? "size-lg" :
+      (len <= 220) ? "size-md" : "size-sm";
+
+    return `
+      <div class="sceneWrap sceneAnn">
+        <div class="annTop">
+          <div class="annBadge">INFO</div>
+          <div class="annTitle">${escapeHtml(title || "ANNOUNCEMENT").toUpperCase()}</div>
+        </div>
+        <div class="annLine" aria-hidden="true"></div>
+        <div class="annPanel">
+          <div class="annText ${sizeClass}">${nl2br(text)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // clock
+  if (baseId === "clock"){
+    const now = effNowDate();
+    return `
+      <div class="sceneWrap">
+        <div class="sceneClockTime">${escapeHtml(formatJam(now))}</div>
+        <div class="sceneClockDate">${escapeHtml(formatTanggal(now))}</div>
+        <div class="sceneClockHijri">${escapeHtml(formatTanggalHijri(now) || "—")}</div>
+      </div>
+    `;
+  }
+
+  // event
+  if (baseId === "event"){
+    const from  = (cfg.from || cfg.when || "").toString().trim();
+    const to    = (cfg.to || "").toString().trim();
+    const where = (cfg.where || "").toString().trim();
+    const text  = (cfg.text || "").toString().trim();
+
+    const whereHtml = where ? `
+      <div class="eventWhere">
+        <span class="eventPin" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none">
+            <path d="M12 22s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z" stroke="white" stroke-width="2.2" />
+            <path d="M12 13.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke="white" stroke-width="2.2" />
+          </svg>
+        </span>
+        <span class="eventWhereText">${escapeHtml(where)}</span>
+      </div>
+    ` : ``;
+
+    const rangeHtml = (from || to) ? `
+      <div class="eventRange">
+        ${from ? `<div class="eventChip"><span>FROM</span><b>${escapeHtml(from)}</b></div>` : ``}
+        ${to   ? `<div class="eventChip"><span>TO</span><b>${escapeHtml(to)}</b></div>` : ``}
+      </div>
+    ` : ``;
+
+    const descHtml = text ? `
+      <div class="eventDesc">
+        <div class="eventDescInner">${nl2br(text)}</div>
+      </div>
+    ` : ``;
+
+    return `
+      <div class="sceneWrap sceneEvent">
+        <div class="eventTitleWrap">
+          <div class="eventTitle">${escapeHtml(title).toUpperCase()}</div>
+          <div class="eventTitleLine" aria-hidden="true"></div>
+        </div>
+        ${whereHtml}
+        ${rangeHtml}
+        ${descHtml}
+      </div>
+    `;
+  }
+
+  // donation
+  if (baseId === "donationCampaign"){
+    const current = Number(cfg.current || 0);
+    const goal = Number(cfg.goal || 0);
+
+    const pct = (goal > 0)
+      ? clamp((current / goal) * 100, 0, 100)
+      : clamp(Number(cfg.percent || 0), 0, 100);
+
+    const fmtID = (n) => {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return "0";
+      return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(Math.round(v));
+    };
+
+    const curTxt  = `Rp\u00A0${fmtID(current)}`;
+    const goalTxt = goal > 0 ? `TARGET Rp\u00A0${fmtID(goal)}` : "";
+    const rightTxt = goalTxt ? escapeHtml(goalTxt) : (cfg.text ? nl2br(cfg.text) : "");
+
+    return `
+      <div class="sceneWrap">
+        <div class="sceneKicker">${escapeHtml(title).toUpperCase()}</div>
+        <div class="donateAmount">${escapeHtml(curTxt)}</div>
+
+        <div class="donateBar"
+             style="--pct:${pct.toFixed(2)}"
+             role="progressbar"
+             aria-valuenow="${Math.round(pct)}"
+             aria-valuemin="0"
+             aria-valuemax="100">
+          <div class="donateInner">
+            <div class="donateFill"></div>
+          </div>
+        </div>
+
+        <div class="donateRow">
+          <div class="donatePctText">${Math.round(pct)}%</div>
+          <div class="donateGoal">${rightTxt}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // default text slide
+  const body = (cfg.text || cfg.message || "").toString();
+  return `
+    <div class="sceneWrap">
+      <div class="sceneKicker">${escapeHtml(title).toUpperCase()}</div>
+      <div class="sceneDivider" aria-hidden="true"></div>
+      <div class="sceneText">${nl2br(body)}</div>
+    </div>
+  `;
+}
+
+function stepSlide(settings){
+  const list = getSlidesInOrder(settings);
+  if (!list.length){
+    slideBoxEl.style.display = "none";
+    activeSlideId = null;
+    return;
+  }
+
+  const nowMs = effNowMs();
+  if (nowMs < slideNextAt && activeSlideId) return;
+
+  slideIndex = slideIndex % list.length;
+  const item = list[slideIndex];
+  slideIndex = (slideIndex + 1) % list.length;
+
+  activeSlideId = item.id;
+
+  const html = renderSlideHtml(item.id, item.data, settings);
+  showSlideWithTransition(html);
+
+  const dur = clamp(Number(item.data.durationSec || 10), 1, 300) * 1000;
+  slideNextAt = nowMs + dur;
+}
+
+function shouldShowCountdown(settings){
+  if (settings.centerMode === "countdown") return true;
+  if (settings.centerMode === "slides") return false;
+
+  if (getSpecialPhase(settings)) return true;
+
+  const next = getNextPrayer(settings);
+  const diffMin = Math.max(0, Math.floor((next.at - effNowDate()) / 60000));
+  const thr = clamp(Number(settings.autoCountdownThresholdMin || 45), 1, 240);
+  return diffMin <= thr;
+}
+
+function applyCenterMode(settings){
+  const showCountdown = shouldShowCountdown(settings);
+  const wasSlideHidden = (slideBoxEl.style.display === "none");
+
+  countdownBoxEl.style.display = showCountdown ? "block" : "none";
+  slideBoxEl.style.display = showCountdown ? "none" : "block";
+
+  if (!showCountdown && wasSlideHidden){
+    fadeInSlideBox();
+  }
+}
+
+/* =========================
+   MAIN LOOP
+========================= */
+let lastSettings = null;
+let lastUpdatedAt = 0;
+let brandInited = false;
+
+function updateClockAndCountdown(){
+  const now = effNowDate();
+
+  $("#nowTime").textContent = formatJam(now);
+  $("#nowDate").textContent = formatTanggal(now);
+  $("#hijriDate").textContent = formatTanggalHijri(now) || "—";
+
+  if (!lastSettings) return;
+
+const s = lastSettings;
+
+// reset subline
+try{ const el = $("#subline"); if (el) el.textContent = ""; }catch(e){}
+
+// special phase untuk sound (tetap dihitung)
+const specialForSound = getSpecialPhase(s);
+handlePhaseSound(specialForSound, s);
+// ADZAN MP3 (sekali) saat masuk fase adzan
+if (specialForSound && specialForSound.phase === "adzan"){
+  playAdzanMp3Once(specialForSound.prayer.key, s);
+}
+handleTilawah(specialForSound, s);
+
+// cek blackout (layar hitam)
+const blackout = getBlackoutState(s, specialForSound);
+if (blackout){
+  setBlackout(true);
+  return;
+}
+setBlackout(false);
+
+// kalau centerMode = slides, jangan tampilkan special phase sama sekali
+let special = null;
+if (s.centerMode !== "slides") {
+  special = specialForSound;
+}
+
+if (special) {
+  const p = special.prayer;
+  setActivePrayer(p.key);
+
+  countdownBoxEl.style.display = "block";
+  slideBoxEl.style.display = "none";
+
+  // sound sudah ditangani di atas
+
+  countdownBoxEl.classList.remove("specialOnly");
+
+
+
+    if (special.phase === "adzan"){
+      countdownBoxEl.classList.add("specialOnly");
+      $("#headline").textContent = `WAKTUNYA ADZAN ${p.name}`;
+      $("#subline").textContent = (s.adzanAuto && s.adzanAuto.enabled) ? "Memutar Adzan MP3" : "";
+      $("#cdH").textContent = "00";
+      $("#cdM").textContent = "00";
+      $("#cdS").textContent = "00";
+      return;
+    }
+
+    if (special.phase === "iq_countdown"){
+      $("#headline").textContent = `IQOMAH ${p.name} DALAM`;
+      $("#subline").textContent = "";
+      const diffMs = special.at - now;
+      const totalSec = Math.max(0, Math.floor(diffMs / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const ss = totalSec % 60;
+      $("#cdH").textContent = pad2(h);
+      $("#cdM").textContent = pad2(m);
+      $("#cdS").textContent = pad2(ss);
+      return;
+    }
+
+    if (special.phase === "iqomah"){
+      countdownBoxEl.classList.add("specialOnly");
+      $("#headline").textContent = `WAKTUNYA IQOMAH ${p.name}`;
+      $("#subline").textContent = "";
+      $("#cdH").textContent = "00";
+      $("#cdM").textContent = "00";
+      $("#cdS").textContent = "00";
+      return;
+    }
+  }
+
+  countdownBoxEl.classList.remove("specialOnly");
+
+  // tampilkan tilawah di layar (full) jika sedang aktif dan tidak sedang countdown/special
+  if (!special && _tilawahMeta && s.centerMode !== "slides"){
+    countdownBoxEl.style.display = "block";
+    slideBoxEl.style.display = "none";
+    countdownBoxEl.classList.add("specialOnly");
+    $("#headline").textContent = "TILAWAH";
+    const range = (_tilawahMeta.start && _tilawahMeta.end) ? ` (${_tilawahMeta.start}–${_tilawahMeta.end})` : "";
+    $("#subline").textContent = `${_tilawahMeta.name}${range}`;
+    $("#cdH").textContent = "00";
+    $("#cdM").textContent = "00";
+    $("#cdS").textContent = "00";
+    return;
+  }
+
+  applyCenterMode(s);
+
+  const next = getNextPrayer(s);
+  $("#headline").textContent = `ADZAN ${next.name} DALAM`;
+  $("#subline").textContent = `Jadwal: ${prayerTimeByKey(s, next.key)}`;
+  setActivePrayer(next.key);
+
+  const diffMs = next.at - now;
+  const totalSec = Math.max(0, Math.floor(diffMs / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const ss = totalSec % 60;
+
+  $("#cdH").textContent = pad2(h);
+  $("#cdM").textContent = pad2(m);
+  $("#cdS").textContent = pad2(ss);
+}
+
+async function syncSettings(){
+  const fetched = await fetchSettings();
+  const merged = { ...DEFAULT_SETTINGS, ...fetched };
+  lastSettings = merged;
+
+  if (!brandInited){
+    applyBrandMarquee(merged.masjidName, merged.masjidAddr);
+    brandInited = true;
+  }
+
+  // hanya re-apply berat kalau updatedAt berubah
+  const upd = Number(fetched.updatedAt || 0);
+  if (upd !== lastUpdatedAt){
+    lastUpdatedAt = upd;
+
+    applyAccent(merged.accent || DEFAULT_SETTINGS.accent);
+    applyTheme(merged);
+
+    applyLayout(merged);
+    applyCenterMode(merged);
+
+    renderSchedule(merged);
+    applyBrandMarquee(merged.masjidName, merged.masjidAddr);
+
+    slideNextAt = 0;
+    activeSlideId = null;
+  }
+}
+
+function tickSlides(){
+  if (!lastSettings) return;
+  if (!shouldShowCountdown(lastSettings)){
+    stepSlide(lastSettings);
+  }
+}
+
+/* =========================
+   INIT
+========================= */
+(async function init(){
+  // BOOT: pakai cache localStorage biar tidak "flash" tampilan default saat refresh
+  try{
+    const cached = loadLocalSettings();
+    const boot = { ...DEFAULT_SETTINGS, ...(cached || {}) };
+
+    // set state awal
+    lastSettings = boot;
+    lastUpdatedAt = Number(boot.updatedAt || 0);
+
+    // apply UI awal
+    applyAccent(boot.accent || DEFAULT_SETTINGS.accent);
+    applyTheme(boot);
+    applyLayout(boot);
+    applyCenterMode(boot);
+    renderSchedule(boot);
+    applyBrandMarquee(boot.masjidName, boot.masjidAddr);
+    brandInited = true;
+  }catch(e){
+    // kalau localStorage error, fallback default (tanpa crash)
+    try{ renderSchedule(DEFAULT_SETTINGS); }catch(_){}
+  }
+
+  // tampilkan setelah apply awal
+  try{ document.body.classList.remove("booting"); }catch(e){}
+
+  await syncTime();
+  updateClockAndCountdown();
+
+  // loops
+  setInterval(updateClockAndCountdown, 250);
+  setInterval(syncTime, 5000);
+  await syncSettings();
+  // poll settings lebih santai (biar hemat request kalau banyak TV)
+  setInterval(syncSettings, 4000);
+  setInterval(tickSlides, 250);
+
+  // resize -> re-evaluate marquee
+  let rzT = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(rzT);
+    rzT = setTimeout(() => {
+      if (!lastSettings) return;
+      applyBrandMarquee(lastSettings.masjidName, lastSettings.masjidAddr);
+    }, 250);
+  });
+})();
+</script>
+</body>
+</html>
